@@ -61,7 +61,15 @@ window.__godotPartFetch = async function (file) {
   const buf = new Uint8Array(size);
   let off = 0;
   for (const c of chunks) { buf.set(c, off); off += c.length; }
-  const ds=new DecompressionStream("gzip"); const raw=await new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer(); return new Response(raw, {status: 200, headers: {"Content-Type": "application/octet-stream"}});
+  const ds=new DecompressionStream("gzip"); const raw=await new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer();
+  if (name === "index.pck") {
+    const el=document.getElementById("loadpct"); if(el) el.textContent="套用更新 patch…";
+    const patch = await __fetchPart("assets/index.pck.e58c4ab9.patch.zst.b64");
+    await window.__zstdReady;
+    const out = window.__zstd.decompressUsingDict(window.__zstd.createDCtx(), patch, new Uint8Array(raw));
+    return new Response(out, {status:200, headers:{"Content-Type":"application/octet-stream"}});
+  }
+  return new Response(raw, {status: 200, headers: {"Content-Type": "application/octet-stream"}});
 };
 window.__godotPartLoad = window.__godotPartFetch;
 // 宿主殼 poll 改 canvas 尺寸模擬：canvas CSS 永遠貼齊容器
@@ -70,9 +78,20 @@ setInterval(() => {
   if (c && w) { c.style.width = w.clientWidth + "px"; c.style.height = w.clientHeight + "px"; }
 }, 400);
 </script>
+<script type="module">
+window.__zstdReady = (async () => {
+  const t = await (await fetch("assets/zstd/zstd.wasm.b64")).text();
+  const bin = atob(t.trim()); const u = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u], {type:"application/wasm"}));
+  const z = await import("./assets/zstd/index.web.js");
+  await z.init(url);
+  window.__zstd = z;
+})();
+</script>
 <script src="assets/index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck": 46570220, "index.wasm": 39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck": 46840440, "index.wasm": 39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
