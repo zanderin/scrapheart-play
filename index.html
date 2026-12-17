@@ -70,7 +70,13 @@ window.__godotPartFetch = async function (file) {
     const patch2 = new Uint8Array(await (await fetch("assets/index.pck.fefdf3e8.patch.zst")).arrayBuffer());
     const mid2 = window.__zstd.decompressUsingDict(window.__zstd.createDCtx(), patch2, mid);
     const patch3 = new Uint8Array(await (await fetch("assets/index.pck.2ceb182f.patch.zst")).arrayBuffer());
-    const out = window.__zstd.decompressUsingDict(window.__zstd.createDCtx(), patch3, mid2);
+    const mid3 = window.__zstd.decompressUsingDict(window.__zstd.createDCtx(), patch3, mid2);
+    if(el) el.textContent="下載更新 patch…";
+    const patch4parts = await Promise.all(["assets/index.pck.613796f8.patch.zst.part00","assets/index.pck.613796f8.patch.zst.part01"].map(async u => new Uint8Array(await (await fetch(u)).arrayBuffer())));
+    const patch4 = new Uint8Array(patch4parts[0].length + patch4parts[1].length);
+    patch4.set(patch4parts[0], 0); patch4.set(patch4parts[1], patch4parts[0].length);
+    if(el) el.textContent="套用更新 patch…";
+    const out = window.__zstd.decompressUsingDict(window.__zstd.createDCtx(), patch4, mid3);
     return new Response(out, {status:200, headers:{"Content-Type":"application/octet-stream"}});
   }
   return new Response(raw, {status: 200, headers: {"Content-Type": "application/octet-stream"}});
@@ -95,7 +101,7 @@ window.__zstdReady = (async () => {
 </script>
 <script src="assets/index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck": 53961600, "index.wasm": 39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck": 85637480, "index.wasm": 39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
