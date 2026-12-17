@@ -76,7 +76,11 @@ window.__godotPartFetch = async function (file) {
     const patch4 = new Uint8Array(patch4parts[0].length + patch4parts[1].length);
     patch4.set(patch4parts[0], 0); patch4.set(patch4parts[1], patch4parts[0].length);
     if(el) el.textContent="套用更新 patch…";
-    const out = window.__zstd.decompressUsingDict(window.__zstd.createDCtx(), patch4, mid3);
+    const mid4 = window.__zstd.decompressUsingDict(window.__zstd.createDCtx(), patch4, mid3);
+    if(el) el.textContent="下載更新 patch…";
+    const patch5 = new Uint8Array(await (await fetch("assets/index.pck.d23b1a99.patch.zst")).arrayBuffer());
+    if(el) el.textContent="套用更新 patch…";
+    const out = window.__zstd.decompressUsingDict(window.__zstd.createDCtx(), patch5, mid4);
     return new Response(out, {status:200, headers:{"Content-Type":"application/octet-stream"}});
   }
   return new Response(raw, {status: 200, headers: {"Content-Type": "application/octet-stream"}});
@@ -101,7 +105,7 @@ window.__zstdReady = (async () => {
 </script>
 <script src="assets/index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck": 85637480, "index.wasm": 39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck": 84112692, "index.wasm": 39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
