@@ -42,14 +42,14 @@ fsbtn.addEventListener('click',goFullscreen);
 document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement) fsbtn.style.display=''; });
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-const MANIFEST = {"wasm":"index.wasm.gzdata","pck":"index.pck.gzdata","wasmSize":35376909,"pckSize":6596352};
+const MANIFEST = {"wasm":"index.wasm.gzdata","pck":"index.pck.gzdata","wasmSize":35376909,"pckSize":7227312};
 const statusText=document.getElementById('status-text');
 const statusProgress=document.getElementById('status-progress');
 const statusNotice=document.getElementById('status-notice');
 function fail(err){console.error(err);statusNotice.style.display='block';statusNotice.textContent=String(err&&err.message||err);}
 async function loadGz(url,label){
   statusText.textContent='廢鐵之心載入中… '+label;
-  const r=await fetch(url+'?v=20270101l');
+  const r=await fetch(url+'?v=20270101n');
   if(!r.ok) throw new Error('下載失敗 '+url+' HTTP '+r.status);
   statusText.textContent='廢鐵之心解壓中… '+label;
   const stream=r.body.pipeThrough(new DecompressionStream('gzip'));
@@ -72,7 +72,7 @@ async function loadGz(url,label){
     };
     await new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src='index.js?v=20270101l'; s.onload=resolve; s.onerror=reject;
+      s.src='index.js?v=20270101n'; s.onload=resolve; s.onerror=reject;
       document.body.appendChild(s);
     });
     const config={"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":MANIFEST.pckSize,"index.wasm":MANIFEST.wasmSize},"focusCanvas":true,"gdextensionLibs":[]};
