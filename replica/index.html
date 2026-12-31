@@ -6,50 +6,109 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Otherworld復刻 切片3</title>
+<title>Otherworld復刻</title>
 <style>
-html,body,#canvas{margin:0;padding:0;border:0;width:100%;height:100%;height:100dvh}
-body{color:white;background:#1a2422;overflow:hidden;touch-action:none}
-#canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;border:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#1a2422;color:white;position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+/* 橫版滿版：canvas 以 visualViewport 寬高填滿（JS 同步 style 寬高），100dvw/100dvh 為無 JS 時的底線；safe-area 由內部 HUD 自行避讓，頁面不裁切 */
+#canvas{position:fixed;left:0;top:0;display:block;margin:0;padding:0;border:0;width:100dvw;height:100dvh;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#1a2422}
 #canvas:focus{outline:none}
-#status{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;font-family:sans-serif}
+#status{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;font-family:sans-serif;pointer-events:none;z-index:5;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #status-progress{width:50%}
 #status-notice{display:none;background:#5b3943;border-radius:.5rem;padding:1rem;margin:0 2rem;text-align:center}
-#fsbtn{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:10;background:rgba(20,32,30,.72);color:#ffe9c4;border:1px solid rgba(255,233,196,.55);border-radius:999px;padding:10px 16px;font-size:15px;font-family:sans-serif}
-#rotate{display:none;position:absolute;inset:0;z-index:20;background:#1a2422;color:#ffe9c4;justify-content:center;align-items:center;text-align:center;font-family:sans-serif;font-size:20px;padding:24px}
+#fsbtn{display:none;position:fixed;right:calc(4px + env(safe-area-inset-right));top:calc(4px + env(safe-area-inset-top));z-index:10;background:rgba(20,32,30,.55);color:#ffe9c4;border:1px solid rgba(255,233,196,.45);border-radius:999px;padding:3px 10px;font-size:12px;line-height:1.2;font-family:sans-serif;touch-action:manipulation}
+/* 啟動遮罩：overlay，載入照常在底下進行；點一下（首次手勢）才隱藏 */
+#start{position:fixed;inset:0;z-index:30;background:rgba(26,36,34,.94);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;font-family:sans-serif;color:#ffe9c4;text-align:center;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#start b{font-size:34px;letter-spacing:4px}
+#start small{font-size:15px;opacity:.8}
+#rotate{display:none;position:fixed;inset:0;z-index:40;background:#1a2422;color:#ffe9c4;justify-content:center;align-items:center;text-align:center;font-family:sans-serif;font-size:22px;padding:24px;line-height:1.6}
+#rotate.show{display:flex}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 </style>
 </head>
 <body>
-<button id="fsbtn" type="button">⛶ 全螢幕橫持</button>
-<div id="rotate">請將手機橫持遊玩<br>Otherworld復刻 切片3</div>
+<button id="fsbtn" type="button">⛶ 全螢幕</button>
+<div id="rotate">請將手機橫持遊玩<br><small>轉成橫向後會自動進入遊戲畫面</small></div>
 <canvas id="canvas">Your browser does not support the canvas tag.</canvas>
 <noscript>Your browser does not support JavaScript.</noscript>
+<div id="start"><b>點一下開始</b><small>點擊後嘗試全螢幕＋橫向鎖定（不支援時自動滿版）</small><small id="start-load">載入中…</small></div>
 <div id="status">
-<div id="status-text">Otherworld復刻 切片3 載入中…</div>
+<div id="status-text">Otherworld復刻 載入中…</div>
 <progress id="status-progress"></progress>
 <div id="status-notice"></div>
 </div>
 <script>
+const canvasEl=document.getElementById('canvas');
 const fsbtn=document.getElementById('fsbtn');
-async function goFullscreen(){
-  try{ if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({navigationUI:'hide'}); }catch(e){}
-  try{ if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock('landscape'); }catch(e){}
-  fsbtn.style.display='none';
-  document.getElementById('canvas').focus();
+const startEl=document.getElementById('start');
+const rotateEl=document.getElementById('rotate');
+const root=document.documentElement;
+const canFS=!!(root.requestFullscreen||root.webkitRequestFullscreen);
+function isFS(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
+// ---- 尺寸：canvas style 寬高 = visualViewport（無則 window），橫持滿版、無黑邊不裁切（內部 letterbox 由 Godot stretch 處理）----
+function vpSize(){
+  const vv=window.visualViewport;
+  return vv?{w:vv.width,h:vv.height}:{w:window.innerWidth,h:window.innerHeight};
 }
+function resizeCanvas(){
+  const s=vpSize();
+  // canvasResizePolicy:0 = 引擎不覆寫 canvas，採現尺寸；故此處同步設 buffer(整數 visualViewport*dpr) 與 style
+  const dpr=window.devicePixelRatio||1;
+  canvasEl.width=Math.max(1,Math.round(s.w*dpr));
+  canvasEl.height=Math.max(1,Math.round(s.h*dpr));
+  canvasEl.style.width=s.w+'px';
+  canvasEl.style.height=s.h+'px';
+  // 直持（portrait+coarse 或 visualViewport 寬<高）→ 旋轉提示；轉橫自動隱藏
+  const coarse=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
+  rotateEl.classList.toggle('show',(coarse&&window.matchMedia('(orientation:portrait)').matches)||s.w<s.h);
+  fsbtn.style.display=(canFS&&!isFS())?'block':'none';   // 未全螢幕且支援才顯示；不支援隱藏
+}
+let resizeFiring=false;
+function onViewportChange(){
+  resizeCanvas();
+  if(resizeFiring) return;
+  resizeFiring=true;               // 通知引擎重新量測 canvas（adaptive policy 讀 style 尺寸）；防遞迴
+  try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+  resizeFiring=false;
+}
+// 三路觸發 resize：fullscreenchange / orientationchange / visualViewport resize（+ window resize）
+document.addEventListener('fullscreenchange',onViewportChange);
+document.addEventListener('webkitfullscreenchange',onViewportChange);
+window.addEventListener('orientationchange',()=>{ onViewportChange(); setTimeout(onViewportChange,250); });
+if(window.visualViewport) window.visualViewport.addEventListener('resize',onViewportChange);
+window.addEventListener('resize',()=>{ if(!resizeFiring) resizeCanvas(); });
+resizeCanvas();
+// ---- 全螢幕 / 橫向鎖定：失敗一律 catch 不阻擋（iOS Safari iPhone 不支援 → 靠上面的 visualViewport 滿版 fallback）----
+async function goFullscreen(){
+  try{
+    if(root.requestFullscreen) await root.requestFullscreen({navigationUI:'hide'});
+    else if(root.webkitRequestFullscreen) await root.webkitRequestFullscreen();
+  }catch(e){}
+  try{ if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock('landscape'); }catch(e){}
+  onViewportChange();
+  canvasEl.focus();
+}
+// 首次手勢（click / touchend / pointerup 先到為準；pointerdown 不具 user activation，不綁，只一次）：嘗試全螢幕+橫向鎖定，隱藏遮罩進遊戲
+let started=false;
+function firstGesture(){
+  if(started) return;
+  started=true;
+  ['click','touchend','pointerup'].forEach(n=>startEl.removeEventListener(n,firstGesture,true));
+  goFullscreen();                  // 不 await：不阻擋進遊戲
+  startEl.style.display='none';
+  onViewportChange();
+}
+['click','touchend','pointerup'].forEach(n=>startEl.addEventListener(n,firstGesture,true));
 fsbtn.addEventListener('click',goFullscreen);
-document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement) fsbtn.style.display=''; });
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-const MANIFEST = {"wasm":"index.wasm.gzdata","pck":"index.pck.gzdata","wasmSize":35376909,"pckSize":1002992};
+const MANIFEST = {"wasm":"index.wasm.gzdata","pck":"index.pck.gzdata","wasmSize":35376909,"pckSize":1188880};
 const statusText=document.getElementById('status-text');
 const statusProgress=document.getElementById('status-progress');
 const statusNotice=document.getElementById('status-notice');
 function fail(err){console.error(err);statusNotice.style.display='block';statusNotice.textContent=String(err&&err.message||err);}
 async function loadGz(url,label){
   statusText.textContent='廢鐵之心載入中… '+label;
-  const r=await fetch(url+'?v=20261231s14');
+  const r=await fetch(url+'?v=20270101s16b');
   if(!r.ok) throw new Error('下載失敗 '+url+' HTTP '+r.status);
   statusText.textContent='廢鐵之心解壓中… '+label;
   const stream=r.body.pipeThrough(new DecompressionStream('gzip'));
@@ -72,19 +131,22 @@ async function loadGz(url,label){
     };
     await new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src='index.js?v=20261231s14'; s.onload=resolve; s.onerror=reject;
+      s.src='index.js?v=20270101s16b'; s.onload=resolve; s.onerror=reject;
       document.body.appendChild(s);
     });
-    const config={"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":MANIFEST.pckSize,"index.wasm":MANIFEST.wasmSize},"focusCanvas":true,"gdextensionLibs":[]};
+    const config={"args":[],"canvasResizePolicy":0,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":MANIFEST.pckSize,"index.wasm":MANIFEST.wasmSize},"focusCanvas":true,"gdextensionLibs":[]};
     const engine=new Engine(config);
     const missing=Engine.getMissingFeatures({threads:false});
     if(missing.length!==0){ fail('缺少瀏覽器功能: '+missing.join(', ')); return; }
     statusText.textContent='廢鐵之心啟動中…';
+    document.getElementById('start-load').textContent='啟動中…';
     await engine.startGame({onProgress:(cur,total)=>{
       if(cur>0&&total>0){statusProgress.value=cur;statusProgress.max=total;}
     }});
     document.getElementById('status').remove();
-    document.getElementById('canvas').focus();
+    document.getElementById('start-load').textContent='';
+    canvasEl.focus();
+    onViewportChange();
   }catch(err){ fail(err); }
 })();
 </script>
