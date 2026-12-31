@@ -42,7 +42,7 @@ fsbtn.addEventListener('click',goFullscreen);
 document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement) fsbtn.style.display=''; });
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-const MANIFEST = {"wasm":"index.wasm.gzdata","pck":"index.pck.gzdata","wasmSize":35376909,"pckSize":230976};
+const MANIFEST = {"wasm":"index.wasm.gzdata","pck":"index.pck.gzdata","wasmSize":35376909,"pckSize":325936};
 const statusText=document.getElementById('status-text');
 const statusProgress=document.getElementById('status-progress');
 const statusNotice=document.getElementById('status-notice');
