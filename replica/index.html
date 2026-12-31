@@ -133,12 +133,12 @@ const statusNotice=document.getElementById('status-notice');
 function fail(err){console.error(err);var m=String(err&&err.message||err);statusNotice.style.display='block';statusNotice.textContent='載入失敗：'+m+'（請重新整理，或用 Safari 開啟）';var sl=document.getElementById('start-load');if(sl)sl.textContent='載入失敗：'+m;}
 async function loadGz(url,label){
   statusText.textContent='廢鐵之心載入中… '+label;
-  const r=await fetch(url+'?v=20270101s19b');
+  const r=await fetch(url+'?v=20270101vsc1');
   if(!r.ok) throw new Error('下載失敗 '+url+' HTTP '+r.status);
   statusText.textContent='廢鐵之心解壓中… '+label;
   document.getElementById('start-load').textContent='解壓中… '+label;
   if(typeof DecompressionStream!=='undefined'&&r.body&&r.body.pipeThrough){
-    try{const stream=r.body.pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).arrayBuffer();}catch(e){const r2=await fetch(url+'?v=20270101s19b');const b2=new Uint8Array(await r2.arrayBuffer());return pako.inflate(b2).buffer;}
+    try{const stream=r.body.pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).arrayBuffer();}catch(e){const r2=await fetch(url+'?v=20270101vsc1');const b2=new Uint8Array(await r2.arrayBuffer());return pako.inflate(b2).buffer;}
   }
   const buf=new Uint8Array(await r.arrayBuffer());
   return pako.inflate(buf).buffer;
@@ -161,7 +161,7 @@ setTimeout(()=>{if(document.getElementById('status')){var sl=document.getElement
     };
     await new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src='index.js?v=20270101s19b'; s.onload=resolve; s.onerror=reject;
+      s.src='index.js?v=20270101vsc1'; s.onload=resolve; s.onerror=reject;
       document.body.appendChild(s);
     });
     const config={"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":MANIFEST.pckSize,"index.wasm":MANIFEST.wasmSize},"focusCanvas":true,"gdextensionLibs":[]};
